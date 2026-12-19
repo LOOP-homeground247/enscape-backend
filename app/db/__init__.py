@@ -1,3 +1,3 @@
-from app.db.models import User
+from app.db.models import Employee, ExpenseCategory, Project, User
 
-__all__ = ["User"]
+__all__ = ["Employee", "ExpenseCategory", "Project", "User"]
