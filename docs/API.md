@@ -202,6 +202,39 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 }
 ```
 
+## OCR 모델
+
+### `GET /api/ocr/models`
+
+촬영 화면의 모델 선택에 사용합니다. 로그인한 사용자만 호출할 수 있습니다.
+
+응답:
+
+```json
+{
+  "items": [
+    {
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "provider": "Google",
+      "description": "영수증 사진에서 항목을 읽습니다.",
+      "configured": true
+    }
+  ]
+}
+```
+
+지원 모델은 OCR 프로젝트와 같습니다.
+
+| id | 이름 |
+| --- | --- |
+| `gemini-4-carbon` | Gemini 4 Carbon |
+| `gpt-6.2-sol` | GPT-6.2 Sol |
+| `qwen-3.5-27b` | Qwen 3.5 27B |
+| `google-cloud-vision` | Google Cloud Vision OCR |
+
+키가 없는 모델은 `configured: false`입니다.
+
 ## 영수증 인식
 
 ### `POST /api/receipts/recognize`
@@ -211,16 +244,35 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `file` | file | 영수증 이미지. `image/*` |
+| `model` | string | 선택. OCR 모델 id. 생략하면 사용 가능한 첫 모델 |
 
 응답:
 
 ```json
 {
-  "doc": "미확인",
-  "tax": "unknown",
+  "doc": "카드매출전표",
+  "tax": "taxable",
   "aiNote": "",
-  "values": {},
-  "states": {}
+  "values": {
+    "biz": "312-00-04175",
+    "merchant": "가람한식당",
+    "date": "2026-12-16",
+    "approval": "30418826",
+    "total": 66000,
+    "supply": 60000,
+    "exempt": 0,
+    "vat": 6000
+  },
+  "states": {
+    "biz": "ai",
+    "merchant": "ai",
+    "date": "ai",
+    "approval": "ai",
+    "total": "ai",
+    "supply": "ai",
+    "exempt": "ai",
+    "vat": "ai"
+  }
 }
 ```
 
@@ -231,7 +283,8 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 - `doc`은 `미확인`, `카드매출전표`, `현금영수증`, `세금계산서/계산서`, `카드사 이용확인서`, `거래명세표`, `주문내역`, `간이영수증`, `해외 영수증`, `기타` 중 하나입니다.
 - `tax`는 `unknown`, `taxable`, `exempt`, `mixed`, `foreign` 중 하나입니다.
 - `aiNote`는 손글씨 비고 초안입니다. 계정과목이나 금액에 자동 반영하지 않습니다.
-- 실제 OCR 서버가 없어 현재는 빈 초안을 반환합니다. 인식 처리 자체가 실패하면 `503 OCR_UNAVAILABLE`입니다.
+- 카드번호와 카드 소유자는 인식 결과에도 넣지 않습니다.
+- 인식 처리 자체가 실패하면 `503 OCR_UNAVAILABLE`입니다.
 
 ## 영수증 제출
 
@@ -340,6 +393,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 | 로그아웃 | `POST /api/auth/logout` |
 | 앱 셸 | `GET /api/me` |
 | 내 영수증 | `GET /api/receipts` |
+| 촬영 화면 모델 선택 | `GET /api/ocr/models` |
 | 촬영 후 항목 확인 | `POST /api/receipts/recognize` |
 | 동반 인원 검색 | `GET /api/employees` |
 | 프로젝트 선택 | `GET /api/projects` |
@@ -358,4 +412,3 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 - ERP 전표 등록과 전표 수정
 - 재무팀 확인 `PATCH`
 - 카드번호 비교
-- 실제 OCR 서버
