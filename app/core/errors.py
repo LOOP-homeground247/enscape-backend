@@ -50,12 +50,16 @@ async def validation_error_handler(_: Request, exc: RequestValidationError) -> J
     first = exc.errors()[0] if exc.errors() else None
     message = "요청 값이 올바르지 않습니다."
     if first:
-        loc = ".".join(str(part) for part in first.get("loc", []) if part != "body")
-        detail = str(first.get("msg", "")).strip()
-        if loc and detail:
-            message = f"{loc}: {detail}"
-        elif detail:
-            message = detail
+        error_type = str(first.get("type", ""))
+        if error_type in {"json_invalid", "json_type"}:
+            message = "요청 본문을 읽을 수 없습니다."
+        else:
+            loc = ".".join(str(part) for part in first.get("loc", []) if part != "body")
+            detail = str(first.get("msg", "")).strip()
+            if loc and detail:
+                message = f"{loc}: {detail}"
+            elif detail:
+                message = detail
     return error_response(400, "VALIDATION_ERROR", message)
 
 

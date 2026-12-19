@@ -1,0 +1,8 @@
+from app.db.base import Base
+from app.db.session import engine
+from app.db import models as _models  # noqa: F401  테이블 메타데이터를 등록한다.
+
+
+async def init_db() -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)

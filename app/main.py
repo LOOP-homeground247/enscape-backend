@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import health
+from app.api.router import api_router
 from app.core.config import settings
 from app.core.errors import (
     ApiError,
@@ -14,11 +15,14 @@ from app.core.errors import (
     http_exception_handler,
     validation_error_handler,
 )
+from app.db.init import init_db
 from app.db.session import engine
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    await init_db()
     yield
     await engine.dispose()
 
@@ -38,3 +42,4 @@ app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 
 app.include_router(health.router)
+app.include_router(api_router)
