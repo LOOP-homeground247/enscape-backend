@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     CORS_ORIGINS: Annotated[list[str], NoDecode] = []
     CORS_ALLOW_CREDENTIALS: bool = True
 
+    JWT_SECRET: str = "yeongsujjak-local-dev-secret"
+    JWT_EXPIRES_SECONDS: int = 60 * 60 * 24 * 7
+    AUTH_COOKIE_NAME: str = "yeongsujjak_token"
+
+    UPLOAD_DIR: Path = PROJECT_ROOT / "uploads"
+    MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def split_origins(cls, value: str | list[str]) -> list[str]:
@@ -37,6 +44,11 @@ class Settings(BaseSettings):
             return [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
         return value
 
+    @model_validator(mode="after")
+    def require_prod_secret(self) -> "Settings":
+        if self.APP_ENV == "prod" and self.JWT_SECRET == "yeongsujjak-local-dev-secret":
+            raise ValueError("운영 환경에서는 JWT_SECRET을 별도 값으로 설정해야 합니다.")
+        return self
     @property
     def database_url(self) -> URL:
         # URL.create는 비밀번호의 특수문자를 안전하게 이스케이프한다.
