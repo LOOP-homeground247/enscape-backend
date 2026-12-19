@@ -1,0 +1,352 @@
+# 영수짝 모바일 API
+
+프론트 `enscape-app/docs/API.md` 계약을 이 서버가 제공합니다.
+
+## 공통
+
+- Base URL: `/api`
+- 인증: `Authorization: Bearer <token>` 또는 쿠키 `yeongsujjak_token`
+- 응답 형식: `application/json`
+- 파일 업로드: `multipart/form-data`
+- 오류 형식:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "프로젝트는 필수입니다."
+  }
+}
+```
+
+| HTTP | code | 의미 |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | 요청 값 오류 |
+| 401 | `UNAUTHORIZED` | 인증 필요 또는 아이디·비밀번호 불일치 |
+| 404 | `NOT_FOUND` | 대상 없음 |
+| 409 | `CONFLICT` | 이미 사용 중인 아이디 |
+| 413 | `FILE_TOO_LARGE` | 파일 용량 초과 |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | 허용되지 않은 파일 형식 |
+| 503 | `OCR_UNAVAILABLE` | 영수증 인식 불가 |
+
+카드번호와 카드 소유자는 요청·응답·저장 대상이 아닙니다. 비밀번호는 응답에 포함하지 않습니다.
+
+헬스체크는 인증 없이 `GET /health`, `GET /health/db`로 확인합니다.
+
+## 인증
+
+JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입니다. 토큰 유효 기간은 7일입니다.
+
+페이로드: `sub`, `username`, `name`, `department`, `role`, `iat`, `exp`
+
+로그인·회원가입 성공 시 JSON으로 토큰을 반환하고, `HttpOnly` 쿠키 `yeongsujjak_token`에도 같은 JWT를 저장합니다.
+
+### `POST /api/auth/signup`
+
+요청:
+
+```json
+{
+  "department": "기술팀",
+  "name": "홍길동",
+  "username": "hong",
+  "password": "receipt123"
+}
+```
+
+| 필드 | 규칙 |
+| --- | --- |
+| `department` | 필수. 앞뒤 공백 제거 후 1자 이상 |
+| `name` | 필수. 앞뒤 공백 제거 후 1자 이상 |
+| `username` | 필수. 영문 소문자, 숫자, `_`만. 3~20자. 대문자는 소문자로 바꿉니다 |
+| `password` | 필수. 8자 이상 |
+
+응답 `201`:
+
+```json
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "tokenType": "Bearer",
+  "expiresIn": 604800,
+  "user": {
+    "id": "usr_01",
+    "username": "hong",
+    "name": "홍길동",
+    "role": "일반 사원",
+    "department": "기술팀"
+  }
+}
+```
+
+이미 있는 아이디면 `409 CONFLICT`입니다.
+
+### `POST /api/auth/login`
+
+요청:
+
+```json
+{
+  "username": "hong",
+  "password": "receipt123"
+}
+```
+
+응답 `200`: 회원가입 성공과 같은 형식입니다.
+
+아이디가 없거나 비밀번호가 틀리면 `401 UNAUTHORIZED`와 `아이디 또는 비밀번호가 올바르지 않습니다.`를 반환합니다.
+
+### `POST /api/auth/logout`
+
+쿠키의 JWT를 삭제합니다.
+
+응답 `200`:
+
+```json
+{
+  "ok": true
+}
+```
+
+### 인증이 필요한 요청
+
+`GET /api/me`를 포함한 보호 API는 아래 중 하나로 요청자를 식별합니다.
+
+1. `Authorization: Bearer <JWT>`
+2. 쿠키 `yeongsujjak_token`
+
+토큰이 없거나 서명이 틀리거나 만료되면 `401 UNAUTHORIZED`입니다.
+
+## 현재 사용자
+
+### `GET /api/me`
+
+응답:
+
+```json
+{
+  "id": "usr_01",
+  "username": "hong",
+  "name": "홍길동",
+  "role": "일반 사원",
+  "department": "기술팀"
+}
+```
+
+## 사원 검색
+
+### `GET /api/employees?query=`
+
+`query`는 이름 또는 부서입니다. 빈 문자열이면 빈 목록을 반환합니다. 동명이인이 있으면 모두 반환합니다.
+
+가입한 회원과 시드 사원을 함께 검색합니다.
+
+응답:
+
+```json
+{
+  "items": [
+    {
+      "id": "emp_001",
+      "name": "김민수",
+      "department": "기술팀"
+    }
+  ]
+}
+```
+
+## 프로젝트
+
+### `GET /api/projects`
+
+응답:
+
+```json
+{
+  "items": [
+    {
+      "id": "common",
+      "name": "공통 업무"
+    }
+  ]
+}
+```
+
+## 비용 계정
+
+### `GET /api/expense-categories`
+
+계정과목과 세부계정, 쉬운 설명을 제공합니다. 문구는 DB 시드를 기준으로 하며 코드에 고정하지 않습니다.
+
+응답:
+
+```json
+{
+  "items": [
+    {
+      "account": "복리후생비",
+      "subs": [
+        {
+          "name": "식대",
+          "easy": "동료와 식사",
+          "short": "회사 사람끼리 먹은 식사",
+          "mean": "회사 사람끼리 먹은 식사 비용입니다.",
+          "examples": ["동료와 점심을 먹었을 때"],
+          "caution": "회사 밖 사람이 함께했다면 「거래처와 식사」를 먼저 봐 주세요.",
+          "keywords": ["점심", "식사"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+## 영수증 인식
+
+### `POST /api/receipts/recognize`
+
+요청: `multipart/form-data`
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `file` | file | 영수증 이미지. `image/*` |
+
+응답:
+
+```json
+{
+  "doc": "미확인",
+  "tax": "unknown",
+  "aiNote": "",
+  "values": {},
+  "states": {}
+}
+```
+
+규칙:
+
+- 읽지 못한 필드는 키를 생략하거나 값을 `null`로 둡니다. `0`으로 채우지 않습니다.
+- `states`의 값은 `ai`, `entered`, `unknown`, `na`, `zero`입니다.
+- `doc`은 `미확인`, `카드매출전표`, `현금영수증`, `세금계산서/계산서`, `카드사 이용확인서`, `거래명세표`, `주문내역`, `간이영수증`, `해외 영수증`, `기타` 중 하나입니다.
+- `tax`는 `unknown`, `taxable`, `exempt`, `mixed`, `foreign` 중 하나입니다.
+- `aiNote`는 손글씨 비고 초안입니다. 계정과목이나 금액에 자동 반영하지 않습니다.
+- 실제 OCR 서버가 없어 현재는 빈 초안을 반환합니다. 인식 처리 자체가 실패하면 `503 OCR_UNAVAILABLE`입니다.
+
+## 영수증 제출
+
+### `POST /api/receipts`
+
+비용처리 금액은 서버가 `총 결제금액 - 부가세`로 다시 계산합니다. 둘 중 하나라도 없으면 `null`입니다.
+
+요청: `multipart/form-data`
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `payload` | JSON string | 아래 제출 본문 |
+| `receipt` | file | 영수증 원본 |
+| `evidence` | file[] | 추가 증빙. 이미지 또는 PDF |
+
+`payload`:
+
+```json
+{
+  "doc": "카드매출전표",
+  "tax": "taxable",
+  "values": {
+    "biz": "312-00-04175",
+    "merchant": "가람한식당",
+    "date": "2026-12-16",
+    "approval": "30418826",
+    "total": "66000",
+    "supply": "60000",
+    "exempt": "0",
+    "vat": "6000"
+  },
+  "states": {
+    "biz": "entered",
+    "merchant": "entered",
+    "date": "entered",
+    "approval": "entered",
+    "total": "entered",
+    "supply": "entered",
+    "exempt": "zero",
+    "vat": "entered"
+  },
+  "account": "복리후생비",
+  "sub": "식대",
+  "project": "공통 업무",
+  "people": [
+    {
+      "name": "김민수",
+      "type": "사내",
+      "detail": "기술팀"
+    }
+  ],
+  "note": "",
+  "evidenceChoice": "no"
+}
+```
+
+`people.type`은 `사내` 또는 `외부`입니다.
+
+응답:
+
+```json
+{
+  "id": "rcpt_001",
+  "status": "검증 대기",
+  "issues": [],
+  "netAmount": 60000,
+  "submittedAt": "2026-12-19T06:00:00.000Z"
+}
+```
+
+상태 규칙:
+
+- 미확인 값, 금액 합계 불일치, 추가 증빙 첨부처럼 재무 확인이 필요한 항목이 있으면 `확인 요청`
+- 그 외에는 `검증 대기`
+
+## 내 영수증
+
+### `GET /api/receipts?status=`
+
+`status`는 `all`, `검증 대기`, `확인 요청`입니다. 생략하면 전체입니다. 로그인한 사용자가 제출한 영수증만 반환합니다.
+
+응답:
+
+```json
+{
+  "items": [
+    {
+      "id": "rcpt_001",
+      "merchant": "가람한식당",
+      "date": "2026-12-16",
+      "sub": "식대",
+      "total": 66000,
+      "status": "검증 대기",
+      "submittedAt": "2026-12-19T06:00:00.000Z"
+    }
+  ]
+}
+```
+
+## 화면과 API 대응
+
+| 화면 | 호출 |
+| --- | --- |
+| 회원가입 | `POST /api/auth/signup` |
+| 로그인 | `POST /api/auth/login` |
+| 로그아웃 | `POST /api/auth/logout` |
+| 앱 셸 | `GET /api/me` |
+| 내 영수증 | `GET /api/receipts` |
+| 촬영 후 항목 확인 | `POST /api/receipts/recognize` |
+| 동반 인원 검색 | `GET /api/employees` |
+| 프로젝트 선택 | `GET /api/projects` |
+| 계정 선택 | `GET /api/expense-categories` |
+| 제출 | `POST /api/receipts` |
+
+## 아직 연결하지 않는 것
+
+- ERP 전표 등록과 전표 수정
+- 재무팀 확인 `PATCH`
+- 카드번호 비교
+- 실제 OCR 서버
