@@ -16,6 +16,8 @@ uvicorn app.main:app --reload --port 8001
 
 프론트 앱은 `/api` 요청을 이 서버로 프록시합니다. 앱을 백엔드에 직접 붙일 때는 `.env`의 `CORS_ORIGINS`에 origin을 넣습니다.
 
+영수증 인식은 `.env`의 OCR 키를 사용합니다. `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_CLOUD_VISION_API_KEY`, `LLM_KEY` 중 사용할 모델의 키를 넣으면 `GET /api/ocr/models`에 표시됩니다. 사내 LLM은 enscape24 Wi-Fi에서만 접속됩니다.
+
 ## 문서
 
 - [개발 작업 목록](docs/TASKS.md)
@@ -23,4 +25,4 @@ uvicorn app.main:app --reload --port 8001
 
 ## 범위
 
-회원가입, JWT 로그인, 기준정보, 영수증 인식·제출·목록을 제공합니다. 실제 OCR 서버, ERP 전표, 재무팀 확인 API는 포함하지 않습니다. 인식 API는 현재 빈 초안을 반환합니다.
+회원가입, JWT 로그인, 기준정보, 영수증 인식·제출·목록을 제공합니다. 인식 API는 선택한 OCR 모델로 영수증 항목을 읽습니다. ERP 전표와 재무팀 확인 API는 포함하지 않습니다.
