@@ -49,6 +49,7 @@ class Settings(BaseSettings):
         if self.APP_ENV == "prod" and self.JWT_SECRET == "yeongsujjak-local-dev-secret":
             raise ValueError("운영 환경에서는 JWT_SECRET을 별도 값으로 설정해야 합니다.")
         return self
+
     @property
     def database_url(self) -> URL:
         # URL.create는 비밀번호의 특수문자를 안전하게 이스케이프한다.
