@@ -37,6 +37,21 @@ class Settings(BaseSettings):
     UPLOAD_DIR: Path = PROJECT_ROOT / "uploads"
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024
 
+    GEMINI_API_KEY: str = ""
+    GOOGLE_GENERATIVE_AI_API_KEY: str = ""
+    GOOGLE_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    GOOGLE_CLOUD_VISION_API_KEY: str = ""
+    GOOGLE_VISION_API_KEY: str = ""
+    GOOGLE_CLOUD_API_KEY: str = ""
+    LLM_KEY: str = ""
+    LLM_BASE_URL: str = "http://192.168.51.238/llm/v1"
+    LLM_MODEL: str = "qwen3.5:27b"
+    GEMINI_4_CARBON_MODEL: str = "gemini-4-carbon"
+    GEMINI_MODEL: str = ""
+    OPENAI_MODEL: str = "gpt-6.2-sol"
+    OCR_DEFAULT_MODEL: str = ""
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def split_origins(cls, value: str | list[str]) -> list[str]:
