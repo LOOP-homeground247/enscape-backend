@@ -11,6 +11,7 @@ from app.api.deps import get_current_user
 from app.core.errors import ApiError
 from app.db.models import Receipt, User
 from app.db.session import get_db
+from app.ocr.recognize import recognize_receipt_image
 from app.schemas.receipts import ReceiptList, ReceiptListItem, ReceiptSubmitResult, RecognitionResult
 from app.services.receipt_rules import (
     DOC_TYPES,
@@ -116,10 +117,10 @@ def validate_payload(raw: str) -> dict[str, Any]:
 async def recognize_receipt(
     _: Annotated[User, Depends(get_current_user)],
     file: Annotated[UploadFile, File()],
+    model: Annotated[str | None, Form()] = None,
 ) -> RecognitionResult:
-    await read_upload(file, images_only=True)
-    # 실제 OCR 서버가 아직 없어 빈 초안을 반환한다. 읽지 못한 값은 0으로 채우지 않는다.
-    return RecognitionResult()
+    data, content_type, filename = await read_upload(file, images_only=True)
+    return await recognize_receipt_image(data, content_type, filename, model)
 
 
 @router.post("", response_model=ReceiptSubmitResult)
