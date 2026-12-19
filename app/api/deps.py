@@ -26,17 +26,22 @@ async def get_current_user(
     request: Request,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
-    token = read_bearer_token(request.headers.get("authorization"))
-    if not token:
-        token = request.cookies.get(settings.AUTH_COOKIE_NAME)
-    if not token:
+    header_token = read_bearer_token(request.headers.get("authorization"))
+    cookie_token = request.cookies.get(settings.AUTH_COOKIE_NAME)
+    candidates: list[str] = []
+    if header_token:
+        candidates.append(header_token)
+    if cookie_token and cookie_token != header_token:
+        candidates.append(cookie_token)
+    if not candidates:
         raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
 
-    payload = decode_access_token(token)
-    if not payload:
-        raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
+    for token in candidates:
+        payload = decode_access_token(token)
+        if not payload:
+            continue
+        user = await db.scalar(select(User).where(User.id == payload["sub"]))
+        if user:
+            return user
 
-    user = await db.scalar(select(User).where(User.id == payload["sub"]))
-    if not user:
-        raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
-    return user
+    raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")

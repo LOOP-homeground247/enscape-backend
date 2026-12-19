@@ -116,7 +116,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 1. `Authorization: Bearer <JWT>`
 2. 쿠키 `yeongsujjak_token`
 
-토큰이 없거나 서명이 틀리거나 만료되면 `401 UNAUTHORIZED`입니다.
+토큰이 없거나 서명이 틀리거나 만료되었거나, 토큰의 사용자가 더 이상 없으면 `401 UNAUTHORIZED`입니다. `Authorization` 헤더가 유효하지 않아도 쿠키의 JWT가 유효하면 쿠키로 인증합니다.
 
 ## 현재 사용자
 

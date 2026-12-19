@@ -2,6 +2,7 @@ from app.db.base import Base
 from app.db.seed import seed_catalog
 from app.db.session import SessionLocal, engine
 from app.db import models as _models  # noqa: F401  테이블 메타데이터를 등록한다.
+from app.web.seed import seed_web
 
 
 async def init_db() -> None:
@@ -9,3 +10,4 @@ async def init_db() -> None:
         await conn.run_sync(Base.metadata.create_all)
     async with SessionLocal() as session:
         await seed_catalog(session)
+        await seed_web(session)

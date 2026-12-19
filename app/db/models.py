@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -67,3 +67,51 @@ class Receipt(Base):
         DateTime(timezone=True),
         server_default=func.now(),
     )
+
+
+class WebPerson(Base):
+    __tablename__ = "web_people"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    department: Mapped[str] = mapped_column(String(100), index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+
+
+class WebReceipt(Base):
+    __tablename__ = "web_receipts"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    person_id: Mapped[str] = mapped_column(String(32), ForeignKey("web_people.id"), index=True)
+    slip: Mapped[str] = mapped_column(String(64), index=True)
+    img: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    ai: Mapped[dict] = mapped_column(JSONB)
+    employee: Mapped[dict] = mapped_column(JSONB)
+    submitted: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    erp: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    erp_original: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    reason: Mapped[str] = mapped_column(Text, default="")
+    history: Mapped[list] = mapped_column(JSONB)
+    requested: Mapped[bool] = mapped_column(Boolean, default=False)
+    rotation: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class WebErpRow(Base):
+    __tablename__ = "web_erp_rows"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    person_id: Mapped[str] = mapped_column(String(32), index=True)
+    values: Mapped[list] = mapped_column(JSONB)
+
+
+class WebMeta(Base):
+    __tablename__ = "web_meta"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    raw_headers: Mapped[list] = mapped_column(JSONB)
+    source_scope: Mapped[str] = mapped_column(Text)
+    batch_running: Mapped[bool] = mapped_column(Boolean, default=False)
+    batch_checked_at: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    batch_number: Mapped[int] = mapped_column(Integer, default=0)

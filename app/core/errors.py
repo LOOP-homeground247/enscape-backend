@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 ErrorCode = Literal[
     "VALIDATION_ERROR",
     "UNAUTHORIZED",
+    "FORBIDDEN",
     "NOT_FOUND",
     "CONFLICT",
     "FILE_TOO_LARGE",
@@ -18,6 +19,7 @@ ErrorCode = Literal[
 STATUS_CODES: dict[int, ErrorCode] = {
     400: "VALIDATION_ERROR",
     401: "UNAUTHORIZED",
+    403: "FORBIDDEN",
     404: "NOT_FOUND",
     409: "CONFLICT",
     413: "FILE_TOO_LARGE",

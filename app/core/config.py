@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "yeongsujjak-local-dev-secret"
     JWT_EXPIRES_SECONDS: int = 60 * 60 * 24 * 7
     AUTH_COOKIE_NAME: str = "yeongsujjak_token"
+    WEB_AUTH_COOKIE_NAME: str = "yeongsujjak_web_token"
+    WEB_ADMIN_EMPLOYEE_ID: str = "9001"
+    WEB_DEMO_PASSWORD: str = "1234"
+    WEB_ADMIN_KEY: str = "2470"
 
     UPLOAD_DIR: Path = PROJECT_ROOT / "uploads"
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024
