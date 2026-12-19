@@ -1,10 +1,12 @@
 # 영수짝 모바일 API
 
-프론트 `enscape-app/docs/API.md` 계약을 이 서버가 제공합니다.
+프론트 `enscape-app`이 호출하는 서버 계약입니다. 앱은 브라우저에서 `/api`로 요청하고, Next.js가 이 백엔드로 프록시합니다.
 
 ## 공통
 
-- Base URL: `/api`
+- 서버 Base URL: `http://localhost:8001/api`
+- 앱 Base URL: `/api` (Next.js rewrite → 백엔드)
+- 로컬 백엔드 주소는 프론트 환경 변수 `BACKEND_URL`입니다. 기본값은 `http://127.0.0.1:8001`입니다.
 - 인증: `Authorization: Bearer <token>` 또는 쿠키 `yeongsujjak_token`
 - 응답 형식: `application/json`
 - 파일 업로드: `multipart/form-data`
@@ -343,6 +345,13 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 | 프로젝트 선택 | `GET /api/projects` |
 | 계정 선택 | `GET /api/expense-categories` |
 | 제출 | `POST /api/receipts` |
+
+## 프론트 연동
+
+- 앱의 인증, 기준정보, 영수증 API는 이 서버를 사용합니다.
+- 로그인·회원가입 성공 시 앱은 응답의 JWT를 브라우저에 보관하고, 이후 요청에 `Authorization: Bearer`를 붙입니다.
+- Next.js 프록시가 `Set-Cookie`를 앱 origin으로 전달하므로 화면 진입 확인용 `yeongsujjak_token` 쿠키도 유지됩니다.
+- 프론트와 백엔드의 `JWT_SECRET`은 같아야 합니다.
 
 ## 아직 연결하지 않는 것
 
