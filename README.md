@@ -14,7 +14,7 @@ uvicorn app.main:app --reload --port 8001
 
 8000번 포트가 Windows에서 막혀 있으면 다른 포트를 사용합니다. 문서는 [http://localhost:8001/docs](http://localhost:8001/docs)에서 볼 수 있습니다.
 
-프론트 앱 origin은 `.env`의 `CORS_ORIGINS`에 넣습니다. 기본값은 `http://localhost:3000`, `http://localhost:4000`, `http://localhost:4001`입니다.
+프론트 앱은 `/api` 요청을 이 서버로 프록시합니다. 앱을 백엔드에 직접 붙일 때는 `.env`의 `CORS_ORIGINS`에 origin을 넣습니다.
 
 ## 문서
 
