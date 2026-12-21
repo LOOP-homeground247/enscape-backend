@@ -12,7 +12,7 @@ from app.core.errors import ApiError
 from app.db.models import Receipt, User
 from app.db.session import get_db
 from app.ocr.recognize import recognize_receipt_image
-from app.schemas.receipts import ReceiptList, ReceiptListItem, ReceiptSubmitResult, RecognitionResult
+from app.schemas.receipts import ReceiptList, ReceiptListItem, ReceiptSubmitResult, RecognitionBatch
 from app.services.receipt_rules import (
     DOC_TYPES,
     FIELD_STATES,
@@ -113,12 +113,12 @@ def validate_payload(raw: str) -> dict[str, Any]:
     }
 
 
-@router.post("/recognize", response_model=RecognitionResult)
+@router.post("/recognize", response_model=RecognitionBatch)
 async def recognize_receipt(
     _: Annotated[User, Depends(get_current_user)],
     file: Annotated[UploadFile, File()],
     model: Annotated[str | None, Form()] = None,
-) -> RecognitionResult:
+) -> RecognitionBatch:
     data, content_type, filename = await read_upload(file, images_only=True)
     return await recognize_receipt_image(data, content_type, filename, model)
 

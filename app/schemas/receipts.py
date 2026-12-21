@@ -11,6 +11,20 @@ class RecognitionResult(BaseModel):
     states: dict[str, str] = Field(default_factory=dict)
 
 
+class RecognitionImage(BaseModel):
+    mimeType: str
+    name: str
+    base64: str
+
+
+class RecognitionItem(RecognitionResult):
+    image: RecognitionImage | None = None
+
+
+class RecognitionBatch(BaseModel):
+    items: list[RecognitionItem]
+
+
 class ReceiptSubmitResult(BaseModel):
     id: str
     status: str

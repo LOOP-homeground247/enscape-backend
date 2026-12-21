@@ -239,6 +239,8 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 ### `POST /api/receipts/recognize`
 
+사진 한 장을 보냅니다. 서버는 LLM으로 사진 속 영수증 위치를 찾고, 한 장이면 기존처럼 원본을 읽습니다. 여러 장이면 영수증마다 잘라 읽습니다.
+
 요청: `multipart/form-data`
 
 | 필드 | 타입 | 설명 |
@@ -250,28 +252,45 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 
 ```json
 {
-  "doc": "카드매출전표",
-  "tax": "taxable",
-  "aiNote": "",
-  "values": {
-    "biz": "312-00-04175",
-    "merchant": "가람한식당",
-    "date": "2026-12-16",
-    "approval": "30418826",
-    "total": 66000,
-    "supply": 60000,
-    "exempt": 0,
-    "vat": 6000
-  },
-  "states": {
-    "biz": "ai",
-    "merchant": "ai",
-    "date": "ai",
-    "approval": "ai",
-    "total": "ai",
-    "supply": "ai",
-    "exempt": "ai",
-    "vat": "ai"
+  "items": [
+    {
+      "doc": "카드매출전표",
+      "tax": "taxable",
+      "aiNote": "",
+      "values": {
+        "biz": "312-00-04175",
+        "merchant": "가람한식당",
+        "date": "2026-12-16",
+        "approval": "30418826",
+        "total": 66000,
+        "supply": 60000,
+        "exempt": 0,
+        "vat": 6000
+      },
+      "states": {
+        "biz": "ai",
+        "merchant": "ai",
+        "date": "ai",
+        "approval": "ai",
+        "total": "ai",
+        "supply": "ai",
+        "exempt": "ai",
+        "vat": "ai"
+      },
+      "image": null
+    }
+  ]
+}
+```
+
+여러 장인 경우 각 항목의 `image`에 잘라 낸 원본을 넣습니다.
+
+```json
+{
+  "image": {
+    "mimeType": "image/jpeg",
+    "name": "receipt-1.jpg",
+    "base64": "/9j/4AAQSkZJRgABAQ..."
   }
 }
 ```
@@ -284,6 +303,9 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 - `tax`는 `unknown`, `taxable`, `exempt`, `mixed`, `foreign` 중 하나입니다.
 - `aiNote`는 손글씨 비고 초안입니다. 계정과목이나 금액에 자동 반영하지 않습니다.
 - 카드번호와 카드 소유자는 인식 결과에도 넣지 않습니다.
+- 사진에 영수증이 한 장이면 `items`는 1건이고 `image`는 `null`입니다. 앱은 올린 원본을 그대로 씁니다.
+- 사진에 영수증이 여러 장이면 `items`는 장수만큼이고, 각 항목의 `image`는 해당 영수증만 잘라 낸 그림입니다.
+- 위치 감지에 실패하면 사진 전체를 영수증 한 장으로 읽습니다.
 - 인식 처리 자체가 실패하면 `503 OCR_UNAVAILABLE`입니다.
 
 ## 영수증 제출

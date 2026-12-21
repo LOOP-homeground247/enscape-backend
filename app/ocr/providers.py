@@ -108,7 +108,7 @@ async def _post_json(url: str, *, headers: dict[str, str], body: dict[str, Any])
         return await client.post(url, headers=headers, json=body)
 
 
-async def run_gemini(data: bytes, content_type: str) -> str:
+async def run_gemini(data: bytes, content_type: str, prompt: str = RECEIPT_PROMPT) -> str:
     api_key = gemini_api_key()
     if not api_key:
         raise OcrProviderError("Gemini API 키가 없습니다.")
@@ -122,7 +122,7 @@ async def run_gemini(data: bytes, content_type: str) -> str:
                 {
                     "role": "user",
                     "parts": [
-                        {"text": RECEIPT_PROMPT},
+                        {"text": prompt},
                         {"inlineData": {"mimeType": mime, "data": base64.b64encode(image).decode("ascii")}},
                     ],
                 }
@@ -135,7 +135,12 @@ async def run_gemini(data: bytes, content_type: str) -> str:
     return _gemini_text(response.json())
 
 
-async def run_openai(data: bytes, content_type: str, filename: str) -> str:
+async def run_openai(
+    data: bytes,
+    content_type: str,
+    filename: str,
+    prompt: str = RECEIPT_PROMPT,
+) -> str:
     api_key = openai_api_key()
     if not api_key:
         raise OcrProviderError("OpenAI API 키가 없습니다.")
@@ -151,7 +156,7 @@ async def run_openai(data: bytes, content_type: str, filename: str) -> str:
                 {
                     "role": "user",
                     "content": [
-                        {"type": "input_text", "text": RECEIPT_PROMPT},
+                        {"type": "input_text", "text": prompt},
                         {"type": "input_image", "image_url": data_url, "detail": "original"},
                     ],
                 }
@@ -172,7 +177,7 @@ async def run_openai(data: bytes, content_type: str, filename: str) -> str:
                 {
                     "role": "user",
                     "content": [
-                        {"type": "text", "text": RECEIPT_PROMPT},
+                        {"type": "text", "text": prompt},
                         {"type": "image_url", "image_url": {"url": data_url, "detail": "high"}},
                     ],
                 }
@@ -184,7 +189,27 @@ async def run_openai(data: bytes, content_type: str, filename: str) -> str:
     return _openai_text(chat.json())
 
 
-async def run_internal_llm(data: bytes, content_type: str) -> str:
+async def run_llm_prompt(
+    model_id: str,
+    data: bytes,
+    content_type: str,
+    filename: str,
+    prompt: str,
+) -> str:
+    if model_id == "gemini-4-carbon":
+        return await run_gemini(data, content_type, prompt)
+    if model_id == "gpt-6.2-sol":
+        return await run_openai(data, content_type, filename, prompt)
+    if model_id == "qwen-3.5-27b":
+        return await run_internal_llm(data, content_type, prompt)
+    raise OcrProviderError("영수증 위치를 찾을 수 있는 LLM이 없습니다.")
+
+
+async def run_internal_llm(
+    data: bytes,
+    content_type: str,
+    prompt: str = RECEIPT_PROMPT,
+) -> str:
     api_key = llm_key()
     if not api_key:
         raise OcrProviderError("사내 LLM 키가 없습니다.")
@@ -200,7 +225,7 @@ async def run_internal_llm(data: bytes, content_type: str) -> str:
                     {
                         "role": "user",
                         "content": [
-                            {"type": "text", "text": RECEIPT_PROMPT},
+                            {"type": "text", "text": prompt},
                             {
                                 "type": "image_url",
                                 "image_url": {"url": f"data:{mime};base64,{base64.b64encode(image).decode('ascii')}"},

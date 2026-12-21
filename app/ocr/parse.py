@@ -36,23 +36,29 @@ def _strip_fences(text: str) -> str:
     return cleaned.strip()
 
 
-def extract_json_object(text: str) -> dict[str, Any] | None:
+def extract_json_value(text: str) -> Any:
     cleaned = _strip_fences(text)
     if not cleaned:
         return None
     try:
-        parsed = json.loads(cleaned)
-        return parsed if isinstance(parsed, dict) else None
+        return json.loads(cleaned)
     except json.JSONDecodeError:
-        start = cleaned.find("{")
-        end = cleaned.rfind("}")
+        pass
+    for opener, closer in (("{", "}"), ("[", "]")):
+        start = cleaned.find(opener)
+        end = cleaned.rfind(closer)
         if start < 0 or end <= start:
-            return None
+            continue
         try:
-            parsed = json.loads(cleaned[start : end + 1])
+            return json.loads(cleaned[start : end + 1])
         except json.JSONDecodeError:
-            return None
-        return parsed if isinstance(parsed, dict) else None
+            continue
+    return None
+
+
+def extract_json_object(text: str) -> dict[str, Any] | None:
+    parsed = extract_json_value(text)
+    return parsed if isinstance(parsed, dict) else None
 
 
 def _digits(value: str) -> str:
