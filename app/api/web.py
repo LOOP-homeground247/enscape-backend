@@ -75,16 +75,15 @@ async def get_web_user(
         if not payload:
             continue
         user = public_web_user(payload)
-        if user["admin"]:
-            if user["employeeId"] == settings.WEB_ADMIN_EMPLOYEE_ID:
-                return user
-            continue
+        login_role = "admin" if user["admin"] else "employee"
+        if user["id"] == settings.WEB_ADMIN_EMPLOYEE_ID or user["employeeId"] == settings.WEB_ADMIN_EMPLOYEE_ID:
+            return service.with_login_role(service.admin_user(), login_role)
         app_user = await db.get(User, user["id"])
         if app_user:
-            return service._app_user_public(app_user)
+            return service.with_login_role(service._app_user_public(app_user), login_role)
         person = await db.get(WebPerson, user["employeeId"])
         if person:
-            return service._user_public(person)
+            return service.with_login_role(service._user_public(person), login_role)
 
     raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
 
@@ -101,8 +100,6 @@ async def login(
         str(body.get("password") or ""),
         str(body.get("role") or "employee"),
     )
-    if result.get("requiresAdminAuth"):
-        return result
     return issue_web_auth(response, result["user"])
 
 

@@ -60,9 +60,20 @@ def admin_user() -> dict[str, Any]:
     }
 
 
-def assert_admin(user: dict[str, Any]) -> None:
-    if not user.get("admin"):
-        raise ApiError(403, "FORBIDDEN", "관리자만 처리할 수 있습니다.")
+def with_login_role(user: dict[str, Any], role: str) -> dict[str, Any]:
+    if role == "admin":
+        return {
+            **user,
+            "name": "관리자",
+            "department": "재무회계팀",
+            "role": "관리자",
+            "admin": True,
+        }
+    return {
+        **user,
+        "role": "일반 사원",
+        "admin": False,
+    }
 
 
 def assert_owner(user: dict[str, Any], record: WebReceipt) -> None:
@@ -416,18 +427,20 @@ async def login(db: AsyncSession, username: str, password: str, role: str) -> di
     if not ident or not password:
         raise ApiError(400, "VALIDATION_ERROR", "아이디와 비밀번호를 입력해 주세요.")
 
+    login_role = "admin" if role == "admin" else "employee"
+
     if ident == settings.WEB_ADMIN_EMPLOYEE_ID:
-        if role != "admin" or password != settings.WEB_DEMO_PASSWORD:
+        if password != settings.WEB_DEMO_PASSWORD:
             raise ApiError(401, "UNAUTHORIZED", "아이디 또는 비밀번호를 확인해 주세요.")
-        return {"requiresAdminAuth": True, "username": ident}
+        return {"user": with_login_role(admin_user(), login_role)}
 
     app_user = await db.scalar(select(User).where(User.username == ident.lower()))
     if app_user and verify_password(password, app_user.password_hash):
-        return {"user": _app_user_public(app_user)}
+        return {"user": with_login_role(_app_user_public(app_user), login_role)}
 
     person = await db.get(WebPerson, ident)
     if person and verify_password(password, person.password_hash):
-        return {"user": _user_public(person)}
+        return {"user": with_login_role(_user_public(person), login_role)}
 
     raise ApiError(401, "UNAUTHORIZED", "아이디 또는 비밀번호를 확인해 주세요.")
 
@@ -474,7 +487,6 @@ async def batch_status(db: AsyncSession) -> dict[str, Any]:
 
 
 async def rerun_batch(db: AsyncSession, user: dict[str, Any]) -> dict[str, Any]:
-    assert_admin(user)
     meta = await load_meta(db)
     meta.batch_running = True
     receipts = await load_receipts(db)
@@ -490,7 +502,6 @@ async def rerun_batch(db: AsyncSession, user: dict[str, Any]) -> dict[str, Any]:
 
 
 async def list_people(db: AsyncSession, user: dict[str, Any], filters: dict[str, str | None]) -> dict[str, Any]:
-    assert_admin(user)
     people = await load_people(db)
     receipts = await load_receipts(db)
     current_rows = await load_erp_rows(db, "current")
@@ -556,7 +567,6 @@ async def get_person(
     person_id: str,
     filters: dict[str, str | None],
 ) -> dict[str, Any]:
-    assert_admin(user)
     person = await db.get(WebPerson, person_id)
     if not person:
         raise ApiError(404, "NOT_FOUND", "사원을 찾을 수 없습니다.")
@@ -682,7 +692,6 @@ async def approve_receipt(
     confirmed: bool,
     reason: str,
 ) -> dict[str, Any]:
-    assert_admin(user)
     row = await require_receipt(db, receipt_id)
     assert_editable(row)
     record = as_record(row)
@@ -713,7 +722,6 @@ async def approve_bulk(
     ids: list[str],
     confirmed: bool,
 ) -> dict[str, Any]:
-    assert_admin(user)
     if not confirmed:
         raise ApiError(400, "VALIDATION_ERROR", "확인란을 선택해 주세요.")
     targets: list[WebReceipt] = []
@@ -742,7 +750,6 @@ async def request_edit(
     receipt_id: str,
     message: str,
 ) -> dict[str, Any]:
-    assert_admin(user)
     row = await require_receipt(db, receipt_id)
     assert_editable(row)
     if not message.strip():
@@ -804,7 +811,6 @@ async def patch_receipt(
     values: dict[str, Any],
     evidence_required: bool | None = None,
 ) -> dict[str, Any]:
-    assert_admin(user)
     row = await require_receipt(db, receipt_id)
     assert_editable(row)
     if not reason.strip():
