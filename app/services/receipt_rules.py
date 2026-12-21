@@ -1,5 +1,7 @@
 from typing import Any
 
+from app.services.amount_check import amount_issues, validate_amounts
+
 FIELD_DEFS = [
     ("biz", "사업자등록번호"),
     ("merchant", "거래처"),
@@ -24,7 +26,7 @@ DOC_TYPES = {
     "기타",
 }
 TAX_KINDS = {"unknown", "taxable", "exempt", "mixed", "foreign"}
-FIELD_STATES = {"ai", "entered", "unknown", "na", "zero"}
+FIELD_STATES = {"ai", "entered", "unknown", "na", "zero", "calculated"}
 EVIDENCE_REQUIRED_DOCS = {"거래명세표", "주문내역", "미확인", "기타"}
 RECEIPT_STATUSES = {"검증 대기", "확인 요청"}
 
@@ -52,12 +54,20 @@ def money_of(values: dict[str, Any], key: str) -> float | None:
     return parse_money(values.get(key, ""))
 
 
-def calc_net(values: dict[str, Any]) -> float | None:
-    total = money_of(values, "total")
-    vat = money_of(values, "vat")
-    if total is None or vat is None or vat > total:
+def calc_net(values: dict[str, Any], payload: dict[str, Any] | None = None) -> float | None:
+    body = payload or {"values": values, "states": {}, "tax": "unknown"}
+    if payload is None:
+        body = {
+            "values": values,
+            "states": {},
+            "tax": "unknown",
+            "compositionComplete": True,
+        }
+    result = validate_amounts(body)
+    net = result.get("netAmount")
+    if net is None:
         return None
-    return total - vat
+    return float(net)
 
 
 def amount_gap(values: dict[str, Any]) -> float | None:
@@ -86,19 +96,10 @@ def issue_list(payload: dict[str, Any], evidence_count: int) -> list[str]:
             suffix = " 해당 없음 · 적용 여부 확인" if states.get(key) == "na" else " 미확인"
             issues.append(f"{label}{suffix}")
 
-    if any(as_text(values.get(key, "")) != "" and money_of(values, key) is None for key in MONEY_KEYS):
-        issues.append("금액 입력 형식 확인")
     if payload.get("tax") == "unknown":
         issues.append("과세·면세 구분 미확인")
 
-    gap = amount_gap(values)
-    if gap is not None and gap != 0:
-        issues.append("금액 구성 합계 불일치")
-
-    total = money_of(values, "total")
-    vat = money_of(values, "vat")
-    if total is not None and vat is not None and vat > total:
-        issues.append("부가세가 결제금액보다 큼")
+    issues.extend(amount_issues(payload))
 
     biz = as_text(values.get("biz", ""))
     if biz and len("".join(ch for ch in biz if ch.isdigit())) != 10:

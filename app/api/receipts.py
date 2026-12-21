@@ -12,7 +12,15 @@ from app.core.errors import ApiError
 from app.db.models import ExpenseCategory, Receipt, User
 from app.db.session import get_db
 from app.ocr.recognize import recognize_receipt_image
-from app.schemas.receipts import ReceiptList, ReceiptListItem, ReceiptSubmitResult, RecognitionBatch
+from app.schemas.receipts import (
+    AmountValidateRequest,
+    AmountValidateResult,
+    ReceiptList,
+    ReceiptListItem,
+    ReceiptSubmitResult,
+    RecognitionBatch,
+)
+from app.services.amount_check import validate_amounts
 from app.services.receipt_rules import (
     DOC_TYPES,
     FIELD_STATES,
@@ -114,6 +122,11 @@ def validate_payload(raw: str) -> dict[str, Any]:
     if evidence_choice not in {"", "yes", "no"}:
         raise ApiError(400, "VALIDATION_ERROR", "추가 증빙 선택이 올바르지 않습니다.")
 
+    composition_complete = bool(payload.get("compositionComplete"))
+    field_checks = payload.get("fieldChecks") or {}
+    if field_checks and not isinstance(field_checks, dict):
+        raise ApiError(400, "VALIDATION_ERROR", "항목 확인 형식이 올바르지 않습니다.")
+
     return {
         "doc": doc,
         "tax": tax,
@@ -128,7 +141,38 @@ def validate_payload(raw: str) -> dict[str, Any]:
         "people": cleaned_people,
         "note": as_text(payload.get("note")),
         "evidenceChoice": evidence_choice,
+        "compositionComplete": composition_complete,
+        "fieldChecks": field_checks if isinstance(field_checks, dict) else {},
+        "currency": as_text(payload.get("currency")) or "KRW",
     }
+
+
+@router.post("/validate-amounts", response_model=AmountValidateResult)
+async def validate_receipt_amounts(
+    _: Annotated[User, Depends(get_current_user)],
+    body: AmountValidateRequest,
+) -> AmountValidateResult:
+    payload = body.model_dump()
+    if payload.get("tax_type") and payload.get("tax") in {None, "", "unknown"}:
+        payload["tax"] = payload["tax_type"]
+    if payload.get("composition_complete") is True:
+        payload["compositionComplete"] = True
+    if payload.get("same_payment_scope") is not None:
+        payload["samePaymentScope"] = payload["same_payment_scope"]
+    result = validate_amounts(payload)
+    return AmountValidateResult(
+        currency=result["currency"],
+        validationStatus=result["validationStatus"],
+        difference=result["difference"],
+        independentlyVerified=result["independentlyVerified"],
+        suggestions=result["suggestions"],
+        netAmount=result["netAmount"],
+        expenseAmount=result["expenseAmount"],
+        expenseStatus=result["expenseStatus"],
+        warnings=result["warnings"],
+        message=result["message"],
+        blocksProceed=result["blocksProceed"],
+    )
 
 
 @router.post("/recognize", response_model=RecognitionBatch)
@@ -159,9 +203,12 @@ async def submit_receipt(
         data, _, name = await read_upload(item, images_only=False)
         stored_evidence.append((data, name))
 
+    amount_result = validate_amounts(body)
+    if amount_result["blocksProceed"]:
+        raise ApiError(400, "VALIDATION_ERROR", amount_result["message"])
     issues = issue_list(body, len(stored_evidence))
     status = receipt_status(issues)
-    net_amount = calc_net(body["values"])
+    net_amount = calc_net(body["values"], body)
     receipt_id = f"rcpt_{uuid.uuid4().hex[:8]}"
     receipt_path = save_bytes(user.id, receipt_id, "receipt", receipt_name, receipt_data)
     evidence_paths = [

@@ -45,3 +45,40 @@ class ReceiptListItem(BaseModel):
 
 class ReceiptList(BaseModel):
     items: list[ReceiptListItem]
+
+
+class AmountSuggestion(BaseModel):
+    field: str
+    value: str
+    source: str
+    formula: str
+    dependencies: list[str]
+    requiresConfirmation: bool
+
+
+class AmountValidateRequest(BaseModel):
+    currency: str = "KRW"
+    tax: str = "unknown"
+    tax_type: str | None = None
+    compositionComplete: bool = False
+    composition_complete: bool | None = None
+    samePaymentScope: bool = True
+    same_payment_scope: bool | None = None
+    values: dict[str, Any] = Field(default_factory=dict)
+    states: dict[str, str] = Field(default_factory=dict)
+    fieldChecks: dict[str, bool] = Field(default_factory=dict)
+    amounts: dict[str, Any] | None = None
+
+
+class AmountValidateResult(BaseModel):
+    currency: str
+    validationStatus: str
+    difference: str | None
+    independentlyVerified: bool
+    suggestions: list[AmountSuggestion]
+    netAmount: str | None
+    expenseAmount: str | None
+    expenseStatus: str | None
+    warnings: list[str]
+    message: str
+    blocksProceed: bool

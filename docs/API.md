@@ -326,11 +326,44 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 - 위치 감지에 실패하면 사진 전체를 영수증 한 장으로 읽습니다.
 - 인식 처리 자체가 실패하면 `503 OCR_UNAVAILABLE`입니다.
 
+## 금액 검산
+
+### `POST /api/receipts/validate-amounts`
+
+총 결제금액, 과세 공급가액, 면세 물품가액, 부가세를 규칙으로 검산합니다. 원본 값은 바꾸지 않고 계산 후보와 결과만 반환합니다. 로그인이 필요합니다.
+
+요청 예:
+
+```json
+{
+  "currency": "KRW",
+  "tax": "mixed",
+  "compositionComplete": true,
+  "values": {
+    "total": "18000",
+    "supply": "10000",
+    "exempt": "",
+    "vat": "1000"
+  },
+  "states": {
+    "total": "entered",
+    "supply": "entered",
+    "vat": "entered"
+  }
+}
+```
+
+- 빈 값과 명시적 `0`을 구분합니다.
+- 세액 구성이 확인되고 한 항목만 비어 있으면 계산 후보를 반환합니다.
+- 네 값이 독립 입력이고 합계가 같으면 `MATCHED`입니다. 계산값이 포함되면 `MATCHED`로 보지 않습니다.
+- 합계 불일치는 `MISMATCH`, 잘못된 금액은 `INVALID`입니다.
+- 부가세 제외 금액과 비용처리 금액은 `총 결제금액 - 부가세`입니다.
+
 ## 영수증 제출
 
 ### `POST /api/receipts`
 
-비용처리 금액은 서버가 `총 결제금액 - 부가세`로 다시 계산합니다. 둘 중 하나라도 없으면 `null`입니다.
+비용처리 금액은 서버가 `총 결제금액 - 부가세`로 다시 계산합니다. 둘 중 하나라도 없으면 `null`입니다. `INVALID` 또는 `MISMATCH`이면 제출을 거절합니다.
 
 요청: `multipart/form-data`
 
@@ -436,6 +469,7 @@ JWT는 HS256으로 서명합니다. 비밀키는 환경 변수 `JWT_SECRET`입�
 | 내 영수증 | `GET /api/receipts` |
 | 촬영 화면 모델 선택 | `GET /api/ocr/models` |
 | 촬영 후 항목 확인 | `POST /api/receipts/recognize` |
+| 항목 확인 금액 검산 | `POST /api/receipts/validate-amounts` |
 | 동반 인원 검색 | `GET /api/employees` |
 | 프로젝트 선택 | `GET /api/projects` |
 | 계정 선택 | `GET /api/expense-categories` |
