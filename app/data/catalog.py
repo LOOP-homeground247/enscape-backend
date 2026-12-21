@@ -1,220 +1,82 @@
-EMPLOYEES = [
-    {"id": "emp_001", "name": "김민수", "department": "기술팀"},
-    {"id": "emp_002", "name": "김지연", "department": "재무팀"},
-    {"id": "emp_003", "name": "박서준", "department": "영업팀"},
-    {"id": "emp_004", "name": "이하은", "department": "기술팀"},
-    {"id": "emp_005", "name": "정유진", "department": "개발팀"},
-]
+import json
+from pathlib import Path
+from typing import Any
 
-PROJECTS = [
-    {"id": "common", "name": "공통 업무"},
-    {"id": "pjt-a", "name": "프로젝트 A"},
-    {"id": "pjt-b", "name": "프로젝트 B"},
-    {"id": "pjt-c", "name": "프로젝트 C"},
-]
+ORG_PATH = Path(__file__).resolve().parent / "org.json"
+PROJECTS_PATH = Path(__file__).resolve().parent / "projects.json"
+ACCOUNTS_PATH = Path(__file__).resolve().parent / "accounts.json"
 
 
-def guide(
-    easy: str,
-    short: str,
-    mean: str,
-    examples: list[str],
-    caution: str,
-    keywords: list[str],
-) -> dict:
-    return {
-        "easy": easy,
-        "short": short,
-        "mean": mean,
-        "examples": examples,
-        "caution": caution,
-        "keywords": keywords,
-    }
+def flatten_org(nodes: list[dict[str, Any]]) -> list[dict[str, str]]:
+    employees: list[dict[str, str]] = []
+    for node in nodes:
+        department = str(node.get("DeptName") or "").strip()
+        dept_seq = node.get("DeptSeq")
+        for index, person in enumerate(node.get("employees") or [], start=1):
+            name = str(person.get("EmpName") or "").strip()
+            if not name or not department:
+                continue
+            employees.append(
+                {
+                    "id": f"emp_{dept_seq}_{index}",
+                    "name": name,
+                    "department": department,
+                }
+            )
+        employees.extend(flatten_org(node.get("children") or []))
+    return employees
 
 
-EXPENSE_CATEGORIES = [
-    {
-        "account": "복리후생비",
-        "subs": [
-            {
-                "name": "식대",
-                **guide(
-                    "동료와 식사",
-                    "회사 사람끼리 먹은 식사",
-                    "회사 사람끼리 먹은 식사 비용입니다.",
-                    ["동료와 점심을 먹었을 때", "야근하면서 저녁을 주문했을 때"],
-                    "회사 밖 사람이 함께했다면 「거래처와 식사」를 먼저 봐 주세요. 출장 중의 식사는 회사 기준에 따라 다를 수 있습니다.",
-                    ["점심", "저녁", "밥", "밥값", "식사", "회식", "야근 식사", "배달", "도시락"],
-                ),
-            },
-            {
-                "name": "간식",
-                **guide(
-                    "간식·음료",
-                    "직원끼리 먹고 마신 간식",
-                    "직원끼리 먹고 마신 간식과 음료 비용입니다.",
-                    ["사무실에 둘 커피와 과자를 샀을 때", "현장에서 마실 물과 음료를 샀을 때"],
-                    "회의를 하면서 마셨다면 「회의하면서 마신 음료·다과」입니다. 식사를 대신한 음식은 「동료와 식사」입니다.",
-                    ["커피", "음료", "물", "생수", "과자", "빵", "과일", "편의점", "카페"],
-                ),
-            },
-        ],
-    },
-    {
-        "account": "여비교통비",
-        "subs": [
-            {
-                "name": "숙박비",
-                **guide(
-                    "출장 숙소",
-                    "출장 가서 잠을 잔 숙소",
-                    "출장을 가서 잠을 잔 곳의 비용입니다.",
-                    ["설치 현장 근처 호텔에서 하루 묵었을 때", "지방 출장에서 모텔을 이용했을 때"],
-                    "해외 숙소는 「해외 출장」을 먼저 봐 주세요. 숙소에서 먹은 식사가 별도로 적혀 있으면 사용 내용에 함께 적어 주세요.",
-                    ["호텔", "모텔", "숙소", "방값", "숙박"],
-                ),
-            },
-            {
-                "name": "교통비",
-                **guide(
-                    "택시·버스·기차",
-                    "업무로 이동하며 낸 요금",
-                    "일 때문에 이동하면서 낸 요금입니다.",
-                    ["고객사에 가려고 택시를 탔을 때", "출장을 가려고 기차표를 샀을 때"],
-                    "회사 차에 기름을 넣었다면 「주유」, 주차장 요금이나 고속도로 요금은 「주차·통행료」입니다.",
-                    ["택시", "버스", "지하철", "기차", "KTX", "SRT", "고속버스", "비행기", "차비"],
-                ),
-            },
-            {
-                "name": "해외출장비",
-                **guide(
-                    "해외 출장",
-                    "해외 출장 중에 낸 비용",
-                    "다른 나라로 출장을 가서 사용한 비용입니다.",
-                    ["해외 현장 근처에서 숙소를 결제했을 때", "해외에서 이동하려고 택시를 탔을 때"],
-                    "국내 공항까지 가는 교통비는 「택시·버스·기차」입니다. 해외에서 거래처와 식사했다면 「거래처와 식사」를 먼저 봐 주세요.",
-                    ["해외", "출장비", "외국", "현지 결제"],
-                ),
-            },
-        ],
-    },
-    {
-        "account": "차량유지비",
-        "subs": [
-            {
-                "name": "유류비(화물차)",
-                **guide(
-                    "주유(화물차)",
-                    "짐 싣는 업무 차의 기름값",
-                    "짐을 싣는 업무용 차에 넣은 기름값입니다.",
-                    ["장비를 실은 트럭에 경유를 넣었을 때", "배송용 화물차에 주유했을 때"],
-                    "사람이 타는 차라면 「주유(승용차)」를 고릅니다. 차 종류에 따라 재무팀의 처리가 달라질 수 있어 구분합니다.",
-                    ["주유", "기름값", "경유", "주유소", "트럭", "화물차"],
-                ),
-            },
-            {
-                "name": "유류비(승용차)",
-                **guide(
-                    "주유(승용차)",
-                    "사람 타는 업무 차의 기름값",
-                    "사람이 타는 업무용 차에 넣은 기름값입니다.",
-                    ["회사 승용차로 고객사에 가면서 주유했을 때", "법인차량에 휘발유를 넣었을 때"],
-                    "트럭처럼 짐을 싣는 차라면 「주유(화물차)」를 고릅니다. 승합차나 경차처럼 어느 쪽인지 모르면 「잘 모르겠어요」를 고르고 차 이름을 적어 주세요.",
-                    ["주유", "기름값", "휘발유", "주유소", "승용차", "법인차"],
-                ),
-            },
-            {
-                "name": "주차·통행료",
-                **guide(
-                    "주차·통행료",
-                    "주차장과 유료 도로 요금",
-                    "차를 주차하거나 유료 도로를 지나면서 낸 요금입니다.",
-                    ["고객사 근처 주차장에 주차했을 때", "고속도로 요금소에서 결제했을 때"],
-                    "주유소에서 낸 기름값은 「주유」입니다. 택시 요금에 포함된 통행료는 「택시·버스·기차」입니다.",
-                    ["주차", "주차비", "톨비", "톨게이트", "하이패스", "고속도로"],
-                ),
-            },
-        ],
-    },
-    {
-        "account": "소모품비",
-        "subs": [
-            {
-                "name": "사무용품",
-                **guide(
-                    "사무용품",
-                    "사무실에서 사용할 작은 물건",
-                    "사무실에서 사용하고 없어지는 작은 물건을 산 비용입니다.",
-                    ["볼펜과 A4 용지를 샀을 때", "프린터 토너를 샀을 때"],
-                    "현장에서 사용할 드라이버나 장갑은 「공구·작업 도구」입니다. 컴퓨터나 책상처럼 값이 크고 오래 사용하는 물건은 「잘 모르겠어요」로 물어봐 주세요.",
-                    ["문구", "볼펜", "종이", "복사지", "토너", "파일", "테이프"],
-                ),
-            },
-            {
-                "name": "공구",
-                **guide(
-                    "공구·작업 도구",
-                    "장비 작업에 사용할 도구",
-                    "장비를 만들거나 고칠 때 사용하는 도구를 산 비용입니다.",
-                    ["육각 렌치와 드릴 날을 샀을 때", "작업용 장갑과 케이블 타이를 샀을 때"],
-                    "고객에게 납품하는 장비에 들어갈 부품은 다른 계정일 수 있습니다. 부품을 샀다면 「잘 모르겠어요」를 고르고 어디에 들어가는지 적어 주세요.",
-                    ["공구", "렌치", "드라이버", "드릴", "장갑", "철물점", "자재", "작업 도구"],
-                ),
-            },
-            {
-                "name": "도서",
-                **guide(
-                    "책",
-                    "업무에 필요해서 산 책",
-                    "일에 필요한 책을 산 비용입니다.",
-                    ["장비 제어 기술 책을 샀을 때", "업무에 필요한 전문 잡지를 샀을 때"],
-                    "노트와 펜은 「사무용품」입니다. 온라인 강의나 교육비는 책이 아니기에 「잘 모르겠어요」로 물어봐 주세요.",
-                    ["책", "도서", "서점", "교재", "잡지"],
-                ),
-            },
-        ],
-    },
-    {
-        "account": "회의비",
-        "subs": [
-            {
-                "name": "다과",
-                **guide(
-                    "회의하면서 마신 음료·다과",
-                    "회의 중에 먹고 마신 다과",
-                    "회의를 하는 동안 마시고 먹은 음료와 간단한 음식 비용입니다.",
-                    ["회의실에 놓을 커피를 샀을 때", "협력사와 회의하면서 카페에서 음료를 마셨을 때"],
-                    "회의가 아니라 평소에 마신 음료는 「간식·음료」입니다. 회의보다 식사나 대접이 목적이면 「거래처와 식사」를 먼저 봐 주세요.",
-                    ["회의", "미팅", "회의 커피", "다과", "카페"],
-                ),
-            },
-        ],
-    },
-    {
-        "account": "기업업무추진비",
-        "subs": [
-            {
-                "name": "식대",
-                **guide(
-                    "거래처와 식사",
-                    "회사 밖 사람과 함께한 식사",
-                    "거래처 사람과 함께한 식사 비용입니다. 예전에는 접대비라고 불렀습니다.",
-                    ["고객사 담당자와 점심을 먹었을 때", "협력사 손님에게 저녁을 대접했을 때"],
-                    "회사 사람끼리만 먹었다면 「동료와 식사」입니다. 함께한 회사 밖 사람을 동반 인원에 꼭 적어 주세요. 부가세 처리는 재무팀이 확인합니다.",
-                    ["접대", "접대비", "거래처 식사", "고객 식사", "손님", "대접"],
-                ),
-            },
-            {
-                "name": "경조사비",
-                **guide(
-                    "거래처 경조사",
-                    "거래처에 보낸 화환·부조금",
-                    "거래처 사람의 결혼이나 장례 때 보낸 화환과 부조금입니다.",
-                    ["거래처 담당자의 결혼식에 화환을 보냈을 때", "거래처의 장례식에 조화를 보냈을 때"],
-                    "우리 회사 직원의 경조사는 다른 계정일 수 있습니다. 「잘 모르겠어요」를 고르고 누구의 경조사인지 적어 주세요.",
-                    ["화환", "조화", "꽃", "축의금", "부의금", "결혼식", "장례식", "경조사"],
-                ),
-            },
-        ],
-    },
-]
+ORG_TREE = json.loads(ORG_PATH.read_text(encoding="utf-8"))
+EMPLOYEES = flatten_org(ORG_TREE)
+
+
+def flatten_departments(nodes: list[dict[str, Any]]) -> list[dict[str, str]]:
+    departments: list[dict[str, str]] = []
+    for node in nodes:
+        dept_seq = node.get("DeptSeq")
+        name = str(node.get("DeptName") or "").strip()
+        parent_seq = node.get("UppDeptSeq")
+        if name and dept_seq is not None and parent_seq not in (None, 0):
+            departments.append({"id": str(dept_seq), "name": name})
+        departments.extend(flatten_departments(node.get("children") or []))
+    return departments
+
+
+DEPARTMENTS = flatten_departments(ORG_TREE)
+DEPARTMENT_NAMES = {item["name"] for item in DEPARTMENTS}
+
+
+def load_projects() -> list[dict[str, str]]:
+    payload = json.loads(PROJECTS_PATH.read_text(encoding="utf-8"))
+    items = payload.get("items") if isinstance(payload, dict) else payload
+    projects: list[dict[str, str]] = []
+    for item in items or []:
+        project_id = str(item.get("PJTNo") or "").strip()
+        name = str(item.get("PJTName") or "").strip()
+        if project_id and name:
+            projects.append({"id": project_id, "name": name})
+    return projects
+
+
+PROJECTS = load_projects()
+
+
+def load_accounts() -> list[dict[str, Any]]:
+    payload = json.loads(ACCOUNTS_PATH.read_text(encoding="utf-8"))
+    items = payload.get("items") if isinstance(payload, dict) else payload
+    categories: list[dict[str, Any]] = []
+    for item in items or []:
+        account = str(item.get("account") or "").strip()
+        if not account:
+            continue
+        subs = [
+            {"name": str(name).strip()}
+            for name in item.get("sub_accounts") or []
+            if str(name).strip()
+        ]
+        categories.append({"account": account, "subs": subs})
+    return categories
+
+
+EXPENSE_CATEGORIES = load_accounts()

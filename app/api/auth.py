@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.security import create_access_token, hash_password, verify_password
+from app.data.catalog import DEPARTMENT_NAMES
 from app.db.models import User
 from app.db.session import get_db
 from app.schemas.auth import (
@@ -43,6 +44,8 @@ def validate_signup(body: SignupRequest) -> tuple[str, str, str, str]:
 
     if not department:
         raise ApiError(400, "VALIDATION_ERROR", "부서를 입력해 주세요.")
+    if department not in DEPARTMENT_NAMES:
+        raise ApiError(400, "VALIDATION_ERROR", "부서를 목록에서 선택해 주세요.")
     if not name:
         raise ApiError(400, "VALIDATION_ERROR", "이름을 입력해 주세요.")
     if not USERNAME_RE.fullmatch(username):

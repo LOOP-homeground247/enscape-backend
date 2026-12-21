@@ -1,3 +1,5 @@
+from sqlalchemy import text
+
 from app.db.base import Base
 from app.db.seed import seed_catalog
 from app.db.session import SessionLocal, engine
@@ -8,6 +10,7 @@ from app.web.seed import seed_web
 async def init_db() -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("ALTER TABLE projects ALTER COLUMN name TYPE VARCHAR(300)"))
     async with SessionLocal() as session:
         await seed_catalog(session)
         await seed_web(session)

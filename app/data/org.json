@@ -1,0 +1,424 @@
+[
+  {
+    "DeptSeq": 1,
+    "UppDeptSeq": 0,
+    "DeptName": "(주)인스케이프",
+    "employees": [],
+    "children": [
+      {
+        "DeptSeq": 4,
+        "UppDeptSeq": 1,
+        "DeptName": "대표이사",
+        "employees": [{ "EmpName": "김상백" }],
+        "children": [
+          {
+            "DeptSeq": 88,
+            "UppDeptSeq": 4,
+            "DeptName": "사업총괄",
+            "employees": [{ "EmpName": "이충선" }],
+            "children": [
+              {
+                "DeptSeq": 7,
+                "UppDeptSeq": 88,
+                "DeptName": "영업본부",
+                "employees": [],
+                "children": [
+                  {
+                    "DeptSeq": 90,
+                    "UppDeptSeq": 7,
+                    "DeptName": "영업담당",
+                    "employees": [{ "EmpName": "전찬열" }],
+                    "children": [
+                      {
+                        "DeptSeq": 8,
+                        "UppDeptSeq": 90,
+                        "DeptName": "영업팀",
+                        "employees": [
+                          { "EmpName": "구정모" },
+                          { "EmpName": "김민호" },
+                          { "EmpName": "김세훈" },
+                          { "EmpName": "민상준" },
+                          { "EmpName": "박성봉" },
+                          { "EmpName": "배정호" },
+                          { "EmpName": "오태조" },
+                          { "EmpName": "윤재태" },
+                          { "EmpName": "이상현" }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "DeptSeq": 9,
+                        "UppDeptSeq": 90,
+                        "DeptName": "PM팀",
+                        "employees": [],
+                        "children": []
+                      },
+                      {
+                        "DeptSeq": 27,
+                        "UppDeptSeq": 90,
+                        "DeptName": "중국법인",
+                        "employees": [],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "DeptSeq": 89,
+                "UppDeptSeq": 88,
+                "DeptName": "시스템운영본부",
+                "employees": [{ "EmpName": "손석민" }],
+                "children": [
+                  {
+                    "DeptSeq": 91,
+                    "UppDeptSeq": 89,
+                    "DeptName": "VE담당",
+                    "employees": [{ "EmpName": "민상식" }],
+                    "children": [
+                      {
+                        "DeptSeq": 92,
+                        "UppDeptSeq": 91,
+                        "DeptName": "VE1팀",
+                        "employees": [
+                          { "EmpName": "김자헌" },
+                          { "EmpName": "김태희" },
+                          { "EmpName": "어욱선" },
+                          { "EmpName": "이연호" },
+                          { "EmpName": "이진우" },
+                          { "EmpName": "이혜진" },
+                          { "EmpName": "정경호" },
+                          { "EmpName": "최필규" },
+                          { "EmpName": "황경남" }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "DeptSeq": 93,
+                        "UppDeptSeq": 91,
+                        "DeptName": "VE2팀",
+                        "employees": [
+                          { "EmpName": "박세웅" },
+                          { "EmpName": "안형주" },
+                          { "EmpName": "유일용" },
+                          { "EmpName": "이상렬" },
+                          { "EmpName": "이호엽" },
+                          { "EmpName": "조재진" },
+                          { "EmpName": "조준우" }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "DeptSeq": 26,
+                        "UppDeptSeq": 91,
+                        "DeptName": "전장설계팀",
+                        "employees": [
+                          { "EmpName": "양승호" },
+                          { "EmpName": "이우상" },
+                          { "EmpName": "정재우" }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "DeptSeq": 94,
+                    "UppDeptSeq": 89,
+                    "DeptName": "생산기술담당",
+                    "employees": [{ "EmpName": "신승규" }],
+                    "children": [
+                      {
+                        "DeptSeq": 17,
+                        "UppDeptSeq": 94,
+                        "DeptName": "생산관리팀",
+                        "employees": [
+                          { "EmpName": "권동현" },
+                          { "EmpName": "박승용" },
+                          { "EmpName": "박태양" },
+                          { "EmpName": "변덕수" },
+                          { "EmpName": "이헌정" },
+                          { "EmpName": "조성근" },
+                          { "EmpName": "지준호" }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "DeptSeq": 95,
+                        "UppDeptSeq": 94,
+                        "DeptName": "생산기술1팀",
+                        "employees": [
+                          { "EmpName": "강인수" },
+                          { "EmpName": "김지운" },
+                          { "EmpName": "백승훈" },
+                          { "EmpName": "서동원" },
+                          { "EmpName": "임범준" }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "DeptSeq": 96,
+                        "UppDeptSeq": 94,
+                        "DeptName": "생산기술2팀",
+                        "employees": [
+                          { "EmpName": "김재우" },
+                          { "EmpName": "박대수" },
+                          { "EmpName": "박성수" },
+                          { "EmpName": "안치욱" },
+                          { "EmpName": "이용우" },
+                          { "EmpName": "이준균" },
+                          { "EmpName": "이현우" },
+                          { "EmpName": "주승훈" }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "DeptSeq": 19,
+                    "UppDeptSeq": 89,
+                    "DeptName": "품질보증팀",
+                    "employees": [
+                      { "EmpName": "김일우" },
+                      { "EmpName": "유영길" }
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "DeptSeq": 10,
+            "UppDeptSeq": 4,
+            "DeptName": "관리본부",
+            "employees": [{ "EmpName": "이성훈" }],
+            "children": [
+              {
+                "DeptSeq": 72,
+                "UppDeptSeq": 10,
+                "DeptName": "P&C팀",
+                "employees": [
+                  { "EmpName": "김민성" },
+                  { "EmpName": "김형태" },
+                  { "EmpName": "손민수" },
+                  { "EmpName": "양민영" },
+                  { "EmpName": "이우성" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 70,
+                "UppDeptSeq": 10,
+                "DeptName": "경영기획팀",
+                "employees": [
+                  { "EmpName": "반기보" },
+                  { "EmpName": "유채원" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 71,
+                "UppDeptSeq": 10,
+                "DeptName": "재무회계팀",
+                "employees": [
+                  { "EmpName": "김지영" },
+                  { "EmpName": "남가영" },
+                  { "EmpName": "최예슬" }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "DeptSeq": 13,
+            "UppDeptSeq": 4,
+            "DeptName": "구매본부",
+            "employees": [{ "EmpName": "윤준식" }],
+            "children": [
+              {
+                "DeptSeq": 14,
+                "UppDeptSeq": 13,
+                "DeptName": "구매팀",
+                "employees": [
+                  { "EmpName": "박준수" },
+                  { "EmpName": "서용진" }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "DeptSeq": 5,
+            "UppDeptSeq": 4,
+            "DeptName": "연구소",
+            "employees": [{ "EmpName": "최상진" }],
+            "children": [
+              {
+                "DeptSeq": 6,
+                "UppDeptSeq": 5,
+                "DeptName": "연구기획팀",
+                "employees": [
+                  { "EmpName": "김혜림" },
+                  { "EmpName": "홍순천" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 68,
+                "UppDeptSeq": 5,
+                "DeptName": "광학개발팀",
+                "employees": [
+                  { "EmpName": "가인호" },
+                  { "EmpName": "김성기" },
+                  { "EmpName": "김시요" },
+                  { "EmpName": "류지만" },
+                  { "EmpName": "홍민정" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 69,
+                "UppDeptSeq": 5,
+                "DeptName": "시스템개발팀",
+                "employees": [
+                  { "EmpName": "김민수" },
+                  { "EmpName": "이지수" },
+                  { "EmpName": "정구현" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 83,
+                "UppDeptSeq": 5,
+                "DeptName": "신사업개발팀",
+                "employees": [{ "EmpName": "김용근" }],
+                "children": []
+              },
+              {
+                "DeptSeq": 85,
+                "UppDeptSeq": 5,
+                "DeptName": "AIX팀",
+                "employees": [
+                  { "EmpName": "권다솔" },
+                  { "EmpName": "이아람" },
+                  { "EmpName": "이지현" }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "DeptSeq": 77,
+            "UppDeptSeq": 4,
+            "DeptName": "AI비전솔루션본부",
+            "employees": [{ "EmpName": "김남동" }],
+            "children": [
+              {
+                "DeptSeq": 84,
+                "UppDeptSeq": 77,
+                "DeptName": "선행개발팀",
+                "employees": [
+                  { "EmpName": "강용등" },
+                  { "EmpName": "김수연" },
+                  { "EmpName": "노종범" },
+                  { "EmpName": "이경신" },
+                  { "EmpName": "전외솔" },
+                  { "EmpName": "채은정" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 86,
+                "UppDeptSeq": 77,
+                "DeptName": "비전시스템팀",
+                "employees": [
+                  { "EmpName": "권경수" },
+                  { "EmpName": "김도현" },
+                  { "EmpName": "신현석" },
+                  { "EmpName": "윤정미" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 87,
+                "UppDeptSeq": 77,
+                "DeptName": "검사고도화팀",
+                "employees": [
+                  { "EmpName": "강현호" },
+                  { "EmpName": "강희석" },
+                  { "EmpName": "고진혁" },
+                  { "EmpName": "곽희세" },
+                  { "EmpName": "권성현" },
+                  { "EmpName": "김광욱" },
+                  { "EmpName": "김기남" },
+                  { "EmpName": "김시윤" },
+                  { "EmpName": "김요한" },
+                  { "EmpName": "김지환" },
+                  { "EmpName": "류호섭" },
+                  { "EmpName": "박정웅" },
+                  { "EmpName": "안지홍" },
+                  { "EmpName": "이기영" },
+                  { "EmpName": "장영훈" },
+                  { "EmpName": "정우진" },
+                  { "EmpName": "정준호" }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "DeptSeq": 97,
+            "UppDeptSeq": 4,
+            "DeptName": "SW개발본부",
+            "employees": [{ "EmpName": "정원영" }],
+            "children": [
+              {
+                "DeptSeq": 98,
+                "UppDeptSeq": 97,
+                "DeptName": "SW개발1팀",
+                "employees": [
+                  { "EmpName": "도근혁" },
+                  { "EmpName": "박지혁" },
+                  { "EmpName": "손성문" },
+                  { "EmpName": "이대규" },
+                  { "EmpName": "이명화" },
+                  { "EmpName": "이종희" },
+                  { "EmpName": "장용준" },
+                  { "EmpName": "장인우" },
+                  { "EmpName": "조승제" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 99,
+                "UppDeptSeq": 97,
+                "DeptName": "SW개발2팀",
+                "employees": [
+                  { "EmpName": "강동희" },
+                  { "EmpName": "박승환" },
+                  { "EmpName": "유지훈" },
+                  { "EmpName": "이주성" }
+                ],
+                "children": []
+              },
+              {
+                "DeptSeq": 100,
+                "UppDeptSeq": 97,
+                "DeptName": "SW개발3팀",
+                "employees": [
+                  { "EmpName": "김진호" },
+                  { "EmpName": "손예진" },
+                  { "EmpName": "이동암" },
+                  { "EmpName": "이중훈" },
+                  { "EmpName": "전동진" },
+                  { "EmpName": "최승위" }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

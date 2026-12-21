@@ -5,9 +5,12 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
+from app.data.catalog import DEPARTMENTS
 from app.db.models import Employee, ExpenseCategory, Project, User
 from app.db.session import get_db
 from app.schemas.catalog import (
+    DepartmentItem,
+    DepartmentList,
     EmployeeItem,
     EmployeeList,
     ExpenseCategoryItem,
@@ -17,6 +20,13 @@ from app.schemas.catalog import (
 )
 
 router = APIRouter(tags=["catalog"])
+
+
+@router.get("/departments", response_model=DepartmentList)
+async def list_departments() -> DepartmentList:
+    return DepartmentList(
+        items=[DepartmentItem(id=item["id"], name=item["name"]) for item in DEPARTMENTS]
+    )
 
 
 @router.get("/employees", response_model=EmployeeList)
@@ -31,37 +41,22 @@ async def search_employees(
 
     employees = (
         await db.scalars(
-            select(Employee).where(
+            select(Employee)
+            .where(
                 or_(
                     Employee.name.contains(keyword),
                     Employee.department.contains(keyword),
                 )
             )
+            .order_by(Employee.department, Employee.name)
         )
     ).all()
-    users = (
-        await db.scalars(
-            select(User).where(
-                or_(
-                    User.name.contains(keyword),
-                    User.department.contains(keyword),
-                )
-            )
-        )
-    ).all()
-
-    items = [
-        EmployeeItem(id=employee.id, name=employee.name, department=employee.department)
-        for employee in employees
-    ]
-    seen = {(item.name, item.department) for item in items}
-    for user in users:
-        key = (user.name, user.department)
-        if key in seen:
-            continue
-        items.append(EmployeeItem(id=user.id, name=user.name, department=user.department))
-        seen.add(key)
-    return EmployeeList(items=items)
+    return EmployeeList(
+        items=[
+            EmployeeItem(id=employee.id, name=employee.name, department=employee.department)
+            for employee in employees
+        ]
+    )
 
 
 @router.get("/projects", response_model=ProjectList)

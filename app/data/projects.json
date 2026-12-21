@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "PJTNo": "CSP2609007",
+      "PJTName": "LGES NFF FDC Data 생성 및 PC 부하 모니터링 개발",
+      "PJTTypeSeq": 21,
+      "RegDate": "20260908",
+      "PlanFrDate": "20260211",
+      "PlanToDate": "20260908",
+      "ISComplete": "0"
+    },
+    {
+      "PJTNo": "CSP2502007",
+      "PJTName": "LGES OC CAS Pilot Line 비전검사기 형개발(MBAG Van.EA Var.D → Var.C)",
+      "PJTTypeSeq": 21,
+      "RegDate": "20250212",
+      "PlanFrDate": "20250212",
+      "PlanToDate": "20250930",
+      "ISComplete": "0"
+    },
+    {
+      "PJTNo": "CS2209011",
+      "PJTName": "NMG MATRIX SW (PGM 개발)",
+      "PJTTypeSeq": 21,
+      "RegDate": "20221101",
+      "PlanFrDate": "20221201",
+      "PlanToDate": "20221231",
+      "ISComplete": "1"
+    }
+  ]
+}

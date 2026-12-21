@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.errors import ApiError
-from app.db.models import Receipt, User
+from app.db.models import ExpenseCategory, Receipt, User
 from app.db.session import get_db
 from app.ocr.recognize import recognize_receipt_image
 from app.schemas.receipts import ReceiptList, ReceiptListItem, ReceiptSubmitResult, RecognitionBatch
@@ -42,6 +42,26 @@ def number_or_none(value: Any) -> int | float | None:
     return int(amount) if amount.is_integer() else amount
 
 
+async def validate_account(db: AsyncSession, account: str, sub: str) -> None:
+    category = await db.get(ExpenseCategory, account)
+    if category is None:
+        raise ApiError(400, "VALIDATION_ERROR", "계정과목이 올바르지 않습니다.")
+    names = [
+        str(item.get("name") or "").strip()
+        for item in (category.subs or [])
+        if isinstance(item, dict)
+    ]
+    names = [name for name in names if name]
+    if names:
+        if not sub:
+            raise ApiError(400, "VALIDATION_ERROR", "세부계정은 필수입니다.")
+        if sub not in names:
+            raise ApiError(400, "VALIDATION_ERROR", "세부계정이 올바르지 않습니다.")
+        return
+    if sub:
+        raise ApiError(400, "VALIDATION_ERROR", "세부계정이 없는 계정입니다.")
+
+
 def validate_payload(raw: str) -> dict[str, Any]:
     try:
         payload = json.loads(raw)
@@ -62,8 +82,6 @@ def validate_payload(raw: str) -> dict[str, Any]:
     project = as_text(payload.get("project"))
     if not account:
         raise ApiError(400, "VALIDATION_ERROR", "계정과목은 필수입니다.")
-    if not sub:
-        raise ApiError(400, "VALIDATION_ERROR", "세부계정은 필수입니다.")
     if not project:
         raise ApiError(400, "VALIDATION_ERROR", "프로젝트는 필수입니다.")
 
@@ -132,6 +150,7 @@ async def submit_receipt(
     evidence: Annotated[list[UploadFile] | None, File()] = None,
 ) -> ReceiptSubmitResult:
     body = validate_payload(payload)
+    await validate_account(db, body["account"], body["sub"])
     receipt_data, _, receipt_name = await read_upload(receipt, images_only=True)
 
     evidence_files = [item for item in (evidence or []) if item.filename]

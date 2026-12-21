@@ -1,6 +1,15 @@
 from pydantic import BaseModel
 
 
+class DepartmentItem(BaseModel):
+    id: str
+    name: str
+
+
+class DepartmentList(BaseModel):
+    items: list[DepartmentItem]
+
+
 class EmployeeItem(BaseModel):
     id: str
     name: str
@@ -22,12 +31,6 @@ class ProjectList(BaseModel):
 
 class ExpenseSub(BaseModel):
     name: str
-    easy: str
-    short: str
-    mean: str
-    examples: list[str]
-    caution: str
-    keywords: list[str]
 
 
 class ExpenseCategoryItem(BaseModel):
