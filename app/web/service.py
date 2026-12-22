@@ -452,6 +452,8 @@ def verify_admin(username: str, key: str) -> dict[str, Any]:
 
 
 async def catalog(db: AsyncSession) -> dict[str, Any]:
+    from app.verify.evidence import catalog_scope
+
     people = await load_people(db)
     receipts = await load_receipts(db)
     months = list(
@@ -461,7 +463,9 @@ async def catalog(db: AsyncSession) -> dict[str, Any]:
             if (record.ai or {}).get("date")
         )
     )
-    departments = list(dict.fromkeys(person.department for person in people))
+    extra_months, extra_departments = await catalog_scope(db)
+    months = list(dict.fromkeys([*extra_months, *months]))
+    departments = list(dict.fromkeys([*extra_departments, *(person.department for person in people)]))
     regions = list(dict.fromkeys(((record.ai or {}).get("region") or "미확인") for record in receipts))
     return {
         "months": months,
