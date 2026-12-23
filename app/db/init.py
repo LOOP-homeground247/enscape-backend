@@ -16,6 +16,12 @@ async def init_db() -> None:
         await conn.execute(text("ALTER TABLE receipts ADD COLUMN IF NOT EXISTS settlement_month VARCHAR(7)"))
         await conn.execute(text("ALTER TABLE receipts ADD COLUMN IF NOT EXISTS slip_no VARCHAR(64)"))
         await conn.execute(text("ALTER TABLE web_receipts ADD COLUMN IF NOT EXISTS version INTEGER DEFAULT 1"))
+        await conn.execute(
+            text(
+                "UPDATE receipts SET settlement_month = LEFT(paid_on, 7) "
+                "WHERE settlement_month IS NULL AND paid_on ~ '^20[0-9]{2}-[0-9]{2}'"
+            )
+        )
     async with SessionLocal() as session:
         await seed_catalog(session)
         await seed_web(session)

@@ -223,6 +223,7 @@ async def submit_receipt(
         tax=body["tax"],
         merchant=body["values"].get("merchant", ""),
         paid_on=body["values"].get("date", ""),
+        settlement_month=(body["values"].get("date") or "")[:7] or None,
         sub=body["sub"],
         total=parse_money(body["values"].get("total", "")),
         status=status,

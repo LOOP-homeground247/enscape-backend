@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.errors import ApiError
 from app.core.security import verify_password
 from app.db.models import Receipt, User, WebErpRow, WebMeta, WebPerson, WebReceipt
+from app.web.mobile_view import mobile_detail, mobile_list_item
 from app.web.rules import (
     FIELD_LABELS,
     add_history,
@@ -89,106 +90,6 @@ def _money(value: Any) -> float | int | None:
     except (TypeError, ValueError):
         return None
     return int(amount) if amount.is_integer() else amount
-
-
-def _web_status(status: str) -> str:
-    if status == "확인 요청":
-        return "확인 필요"
-    return status
-
-
-def _mobile_values(receipt: Receipt) -> dict[str, Any]:
-    payload = receipt.payload or {}
-    values = payload.get("values") or {}
-    total = _money(values.get("total") if values.get("total") not in (None, "") else receipt.total)
-    vat = _money(values.get("vat"))
-    supply = _money(values.get("supply"))
-    exempt = _money(values.get("exempt"))
-    cost = receipt.net_amount
-    if cost is None and total is not None and vat is not None:
-        cost = total - vat
-    return {
-        "shop": values.get("merchant") or receipt.merchant or None,
-        "biz": values.get("biz") or None,
-        "date": values.get("date") or receipt.paid_on or None,
-        "approval": values.get("approval") or None,
-        "total": total,
-        "supply": supply,
-        "ex": exempt,
-        "vat": vat,
-        "cost": _money(cost),
-        "tax": receipt.tax,
-        "region": None,
-        "address": None,
-        "kind": receipt.doc,
-    }
-
-
-def mobile_list_item(receipt: Receipt, user: User) -> dict[str, Any]:
-    payload = receipt.payload or {}
-    values = _mobile_values(receipt)
-    return {
-        "id": receipt.id,
-        "personId": user.id,
-        "personName": user.name,
-        "slip": receipt.id,
-        "date": values["date"],
-        "shop": values["shop"],
-        "account": payload.get("account") or "",
-        "sub": payload.get("sub") or receipt.sub or "",
-        "region": None,
-        "total": values["total"],
-        "status": _web_status(receipt.status),
-        "reason": " · ".join(receipt.issues or []),
-        "purpose": payload.get("note") or payload.get("sub") or receipt.sub or "",
-    }
-
-
-def mobile_detail(receipt: Receipt, user: User, siblings: list[Receipt]) -> dict[str, Any]:
-    payload = receipt.payload or {}
-    values = _mobile_values(receipt)
-    people = payload.get("people") or []
-    companions = [
-        [item.get("name") or "", item.get("detail") or "", item.get("type") or ""]
-        for item in people
-        if isinstance(item, dict)
-    ]
-    evidence = [
-        {"name": path.split("/")[-1], "url": f"/api/web/uploads/{path}"}
-        for path in (receipt.evidence_paths or [])
-    ]
-    ids = [item.id for item in siblings]
-    index = ids.index(receipt.id) if receipt.id in ids else -1
-    employee = {
-        **values,
-        "account": payload.get("account") or "",
-        "sub": payload.get("sub") or receipt.sub or "",
-        "project": payload.get("project") or "",
-        "purpose": payload.get("note") or payload.get("sub") or receipt.sub or "",
-        "companions": companions,
-        "note": payload.get("note") or "",
-        "evidenceRequired": payload.get("evidenceChoice") == "yes",
-        "evidence": evidence,
-    }
-    return {
-        "id": receipt.id,
-        "personId": user.id,
-        "personName": user.name,
-        "department": user.department,
-        "slip": receipt.id,
-        "imageUrl": f"/api/web/uploads/{receipt.receipt_path}" if receipt.receipt_path else None,
-        "status": _web_status(receipt.status),
-        "reason": " · ".join(receipt.issues or []),
-        "requested": False,
-        "ai": values,
-        "employee": employee,
-        "erp": None,
-        "history": [],
-        "neighbors": {
-            "prevId": ids[index - 1] if index > 0 else None,
-            "nextId": ids[index + 1] if 0 <= index < len(ids) - 1 else None,
-        },
-    }
 
 
 async def load_mobile_receipts(db: AsyncSession, user_id: str) -> list[Receipt]:
@@ -451,8 +352,22 @@ def verify_admin(username: str, key: str) -> dict[str, Any]:
     return {"user": admin_user()}
 
 
-async def catalog(db: AsyncSession) -> dict[str, Any]:
+async def catalog(db: AsyncSession, user: dict[str, Any] | None = None) -> dict[str, Any]:
     from app.verify.evidence import catalog_scope
+    from app.web.mobile_view import settlement_month_of
+
+    if user and is_app_user(user) and not user.get("admin"):
+        app_user = await db.get(User, user["id"])
+        if not app_user:
+            raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
+        receipts = await load_mobile_receipts(db, app_user.id)
+        months = list(dict.fromkeys(month for receipt in receipts if (month := settlement_month_of(receipt))))
+        return {
+            "months": months,
+            "departments": [app_user.department],
+            "regions": ["미확인"],
+            "people": [{"id": app_user.id, "name": app_user.name, "dept": app_user.department}],
+        }
 
     people = await load_people(db)
     receipts = await load_receipts(db)
@@ -467,6 +382,8 @@ async def catalog(db: AsyncSession) -> dict[str, Any]:
     months = list(dict.fromkeys([*extra_months, *months]))
     departments = list(dict.fromkeys([*extra_departments, *(person.department for person in people)]))
     regions = list(dict.fromkeys(((record.ai or {}).get("region") or "미확인") for record in receipts))
+    if extra_months and "미확인" not in regions:
+        regions.append("미확인")
     return {
         "months": months,
         "departments": departments,
@@ -610,6 +527,9 @@ async def list_receipts(
             if filters.get("month") and filters.get("month") != "전체" and (item["date"] or "")[:7] != filters["month"]:
                 continue
             if filters.get("status") and filters.get("status") != "전체" and item["status"] != filters["status"]:
+                continue
+            region = filters.get("region")
+            if region and region != "전체" and (item.get("region") or "미확인") != region:
                 continue
             query = (filters.get("q") or "").strip().lower()
             if query:

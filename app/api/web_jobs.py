@@ -12,6 +12,15 @@ from app.verify import service
 router = APIRouter(prefix="/web", tags=["web-jobs"])
 
 
+@router.get("/jobs/catalog")
+async def jobs_catalog(
+    user: Annotated[dict[str, Any], Depends(get_web_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any]:
+    service.require_admin(user)
+    return await service.jobs_catalog(db)
+
+
 @router.get("/jobs/preview")
 async def preview_job(
     user: Annotated[dict[str, Any], Depends(get_web_user)],

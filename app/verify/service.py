@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.errors import ApiError
 from app.db.models import (
+    Receipt,
     VerifyAction,
     VerifyErpRow,
     VerifyFieldResult,
@@ -22,6 +23,7 @@ from app.db.models import (
     VerifyTransaction,
     WebErpRow,
     WebMeta,
+    WebReceipt,
 )
 from app.verify.bundle import bundle_payments
 from app.verify.evidence import catalog_scope, list_submitted_evidence
@@ -29,6 +31,7 @@ from app.verify.judge import judge_match
 from app.verify.match import match_transactions
 from app.verify.normalize import FIVE_FIELDS, as_money, month_of
 from app.verify.parse_erp import parse_erp_rows, rows_from_seed
+from app.web.mobile_view import employee_values, fill_missing, five_values, ocr_values, submitted_values
 from app.verify.xlsx import XlsxError
 from app.web.rules import now_label
 
@@ -260,10 +263,8 @@ async def process_job(
             item["receipt_version"] = pin.receipt_version
             item["ocr_values"] = pin.ocr_values
             item["submitted_values"] = pin.submitted_values
-            item["values"] = {
-                **(pin.ocr_values or {}),
-                **{k: v for k, v in (pin.submitted_values or {}).items() if v not in (None, "")},
-            }
+            item["values"] = fill_missing(five_values(pin.submitted_values), five_values(pin.ocr_values))
+            item["employee"] = pin.submitted_values
 
     for row in parsed_rows:
         db.add(
@@ -720,6 +721,44 @@ async def tx_history(db: AsyncSession, job_id: str, display_key: str, receipt_id
     return items
 
 
+async def _transaction_source(db: AsyncSession, row: VerifyTransaction) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    receipt_values = row.receipt_values or {}
+    compare_ai = {
+        "shop": receipt_values.get("shop"),
+        "date": receipt_values.get("date"),
+        "total": receipt_values.get("total"),
+        "supply": receipt_values.get("supply"),
+        "vat": receipt_values.get("vat"),
+        "cost": None
+        if receipt_values.get("total") is None or receipt_values.get("vat") is None
+        else as_money(receipt_values.get("total")) - as_money(receipt_values.get("vat")),
+    }
+    if row.receipt_id:
+        mobile = await db.get(Receipt, row.receipt_id)
+        if mobile:
+            employee = employee_values(mobile)
+            ocr = ocr_values(mobile)
+            return {**ocr, **compare_ai}, employee, ocr
+        web = await db.get(WebReceipt, row.receipt_id)
+        if web:
+            ai = {**(web.ai or {}), **compare_ai}
+            employee = web.employee or {}
+            return ai, employee, web.ai or {}
+    submitted = row.submitted_values or {}
+    employee = {
+        **submitted,
+        "account": submitted.get("account") or "",
+        "sub": submitted.get("sub") or "",
+        "project": submitted.get("project") or "",
+        "purpose": submitted.get("purpose") or submitted.get("note") or "",
+        "companions": submitted.get("companions") or [],
+        "note": submitted.get("note") or "",
+        "evidenceRequired": bool(submitted.get("evidenceRequired")),
+        "evidence": submitted.get("evidence") or [],
+    }
+    return {**submitted, **compare_ai}, employee, row.ocr_values or {}
+
+
 async def get_transaction(db: AsyncSession, user: dict[str, Any], job_id: str, tx_id: str) -> dict[str, Any]:
     require_admin(user)
     job, row = await require_tx(db, job_id, tx_id)
@@ -729,8 +768,8 @@ async def get_transaction(db: AsyncSession, user: dict[str, Any], job_id: str, t
     siblings = await _current_transactions(db, job)
     ids = [item.id for item in siblings]
     index = ids.index(row.id) if row.id in ids else -1
-    receipt = row.receipt_values or {}
     erp = row.erp_values
+    ai, employee, ocr = await _transaction_source(db, row)
     return {
         "id": row.id,
         "receiptId": row.receipt_id,
@@ -746,18 +785,9 @@ async def get_transaction(db: AsyncSession, user: dict[str, Any], job_id: str, t
         "judgment": row.judgment,
         "unmatched": row.unmatched,
         "duplicate": row.duplicate,
-        "ai": {
-            "shop": receipt.get("shop"),
-            "date": receipt.get("date"),
-            "total": receipt.get("total"),
-            "supply": receipt.get("supply"),
-            "vat": receipt.get("vat"),
-            "cost": None
-            if receipt.get("total") is None or receipt.get("vat") is None
-            else as_money(receipt.get("total")) - as_money(receipt.get("vat")),
-        },
-        "ocr": row.ocr_values,
-        "employee": row.submitted_values,
+        "ai": ai,
+        "ocr": ocr,
+        "employee": employee,
         "erp": None
         if erp is None
         else {

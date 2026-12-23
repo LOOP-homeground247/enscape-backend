@@ -88,6 +88,20 @@ async def get_web_user(
     raise ApiError(401, "UNAUTHORIZED", "로그인이 필요합니다.")
 
 
+async def get_optional_web_user(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> dict[str, Any] | None:
+    header_token = read_bearer_token(request.headers.get("authorization"))
+    cookie_token = request.cookies.get(settings.WEB_AUTH_COOKIE_NAME)
+    if not header_token and not cookie_token:
+        return None
+    try:
+        return await get_web_user(request, db)
+    except ApiError:
+        return None
+
+
 @router.post("/auth/login")
 async def login(
     body: dict[str, Any],
@@ -130,8 +144,11 @@ async def me(user: Annotated[dict[str, Any], Depends(get_web_user)]) -> dict[str
 
 
 @router.get("/catalog")
-async def catalog(db: Annotated[AsyncSession, Depends(get_db)]) -> dict[str, Any]:
-    return await service.catalog(db)
+async def catalog(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[dict[str, Any] | None, Depends(get_optional_web_user)],
+) -> dict[str, Any]:
+    return await service.catalog(db, user)
 
 
 @router.get("/batch")
